@@ -27,3 +27,24 @@ jobs:
           cache-dependency-glob: pyproject.toml
       - run: uv pip install "su6[all]" ".[dev]"
       - run: su6 all --coverage 100 --no-stop-after-first-failure
+
+  clean-install:
+    # witchery 0.3.1 imported typing_extensions without declaring it, which only shows up without dev dependencies.
+    # So: build the wheel, install nothing but that wheel into a fresh venv and import it.
+    name: Import the built wheel in a clean venv (python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv build --wheel
+      - run: uv venv "$RUNNER_TEMP/clean-venv"
+      - run: uv pip install --python "$RUNNER_TEMP/clean-venv" dist/*.whl
+      - run: uv pip list --python "$RUNNER_TEMP/clean-venv"
+      # -I: isolated mode, so the checkout itself can not end up on sys.path
+      - run: '"$RUNNER_TEMP/clean-venv/bin/python" -I tests/clean_install_check.py'
