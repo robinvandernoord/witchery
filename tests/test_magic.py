@@ -7,6 +7,7 @@ from src.witchery import (
     extract_function_details,
     find_defined_variables,
     find_function_to_call,
+    find_imported_modules,
     find_missing_variables,
     generate_magic_code,
     has_local_imports,
@@ -70,6 +71,25 @@ def test_find_missing():
 def test_find_local_imports():
     assert has_local_imports("from .math import floor")
     assert not has_local_imports("from math import floor")
+
+
+def test_find_imported_modules():
+    assert find_imported_modules("import typedal") == {"typedal"}
+    assert find_imported_modules("import typedal as dal") == {"typedal"}
+    assert find_imported_modules("import typedal.fields, datetime") == {"typedal", "datetime"}
+    assert find_imported_modules("from typedal import Something") == {"typedal"}
+    assert find_imported_modules("from typedal.submodule import Thing") == {"typedal"}
+
+    # relative imports without a module name are skipped:
+    assert find_imported_modules("from . import sibling") == set()
+    # indented code is dedented first:
+    assert find_imported_modules("""
+        import os
+        from math import floor
+        """) == {"os", "math"}
+    # invalid code yields nothing instead of raising:
+    assert find_imported_modules("import ") == set()
+    assert find_imported_modules("x = 1") == set()
 
 
 def test_remove_import():
