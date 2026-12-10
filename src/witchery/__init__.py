@@ -15,9 +15,7 @@ import textwrap
 import typing
 import warnings
 from _ast import NamedExpr
-from typing import Any
-
-from typing_extensions import Self
+from typing import Any, Self
 
 BUILTINS = set(builtins.__dict__.keys())
 
@@ -632,12 +630,7 @@ def generate_magic_code(missing_vars: set[str]) -> str:
     Returns:
         str: The generated code.
     """
-    extra_code = (
-        "import typing; from typing import Any; "
-        "from typing_extensions import Self; "
-        "T = typing.TypeVar('T', bound=Any); "
-        "\n"
-    )
+    extra_code = "import typing; from typing import Any, Self; T = typing.TypeVar('T', bound=Any); \n"
 
     extra_code += inspect.getsource(Empty)
 
