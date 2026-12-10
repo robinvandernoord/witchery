@@ -179,9 +179,8 @@ def has_local_imports(code: str) -> bool:
 
     class FindLocalImports(ast.NodeVisitor):
         def visit_ImportFrom(self, node: ast.ImportFrom) -> bool:
-            if node.level > 0:  # This means it's a relative import
-                return True
-            return False
+            # a level above 0 means it's a relative import
+            return node.level > 0
 
     tree = ast.parse(code)
     visitor = FindLocalImports()
@@ -337,7 +336,7 @@ def add_function_call(
     tree = ast.parse(code)
     # Create a function call node
     new_call = ast.Call(
-        func=ast.Name(id=function_name, ctx=ast.Load()),
+        func=ast.Name(id=typing.cast(str, function_name), ctx=ast.Load()),
         args=[arg_value(arg) for arg in args] if args else [],
         keywords=[],
     )
@@ -606,13 +605,12 @@ def find_imported_modules(code_str: str) -> set[str]:
                 base_module = alias.name.split(".")[0]
                 imported_modules.add(base_module)
 
-        elif isinstance(node, ast.ImportFrom):
+        elif isinstance(node, ast.ImportFrom) and node.module:
             # from typedal import Something
             # from typedal.submodule import Thing
-            if node.module:
-                # Get base module name (before first dot)
-                base_module = node.module.split(".")[0]
-                imported_modules.add(base_module)
+            # Get base module name (before first dot)
+            base_module = node.module.split(".")[0]
+            imported_modules.add(base_module)
 
     # Traverse the AST
     for node in ast.walk(tree):
